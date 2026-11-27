@@ -12,6 +12,8 @@ import {
 import { Reserva, Usuario, Valoracion } from '../types';
 import { updateReserva, deleteReserva, cancelReserva, hasBookingConcluded, getUserAccreditedZones } from '../lib/storage';
 import { notifyAulaLiberada } from '../lib/emailService';
+import { richTextToPlainText } from '../lib/richText';
+import RichTextDisplay from './RichTextDisplay';
 
 interface MyBookingsViewProps {
   currentUser: Usuario;
@@ -80,7 +82,7 @@ export default function MyBookingsView({
         const q = searchQuery.toLowerCase();
         const matMatch = res.modulo_materia_area.toLowerCase().includes(q);
         const grpMatch = res.grupo.toLowerCase().includes(q);
-        const objMatch = res.objetivo_didactico.toLowerCase().includes(q);
+        const objMatch = richTextToPlainText(res.objetivo_didactico, true).toLowerCase().includes(q);
         const dateMatch = res.fecha_actividad.includes(q);
         const zoneMatch = res.zona_principal.toLowerCase().includes(q);
         if (!matMatch && !grpMatch && !objMatch && !dateMatch && !zoneMatch) return false;
@@ -286,7 +288,8 @@ export default function MyBookingsView({
                   </div>
 
                   <div className="bg-slate-50 border border-slate-150 p-3 rounded-xl text-slate-600 text-[11px] leading-relaxed">
-                    <strong className="text-slate-700">Objetivo:</strong> {res.objetivo_didactico}
+                    <strong className="text-slate-700 block mb-0.5">Objetivo:</strong>
+                    <RichTextDisplay content={res.objetivo_didactico} className="line-clamp-3" />
                   </div>
 
                   {val && (
@@ -354,6 +357,15 @@ export default function MyBookingsView({
                         <Award className="w-3.5 h-3.5 text-amber-400" /> Completar Valoración
                       </button>
                     )}
+                    {res.estado === 'REALIZADA' && val && (
+                      <button
+                        onClick={() => onValuateBooking(res)}
+                        className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-all"
+                        title="Revisar o editar la valoración didáctica y los periodos reales"
+                      >
+                        <Award className="w-3.5 h-3.5 text-amber-600" /> Editar Valoración
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -394,7 +406,7 @@ export default function MyBookingsView({
 
                       <td className="py-3 px-4">
                         <p className="font-bold text-slate-900 max-w-[200px] truncate">{res.modulo_materia_area}</p>
-                        <p className="text-[10px] text-slate-400 truncate max-w-[220px]">{res.objetivo_didactico}</p>
+                        <p className="text-[10px] text-slate-400 truncate max-w-[220px]">{richTextToPlainText(res.objetivo_didactico, true)}</p>
                       </td>
 
                       <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
@@ -481,6 +493,14 @@ export default function MyBookingsView({
                             className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold cursor-pointer transition-colors"
                           >
                             Completar Valoración
+                          </button>
+                        )}
+                        {res.estado === 'REALIZADA' && val && (
+                          <button
+                            onClick={() => onValuateBooking(res)}
+                            className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-xs font-bold cursor-pointer transition-colors"
+                          >
+                            Editar Valoración
                           </button>
                         )}
                       </td>

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Reserva, Bloqueo, MORNING_SLOTS, AFTERNOON_SLOTS, getConsecutiveSessionsEndTime } from '../types';
 import { getBloqueos, formatDateToYMD, checkTimeOverlap, isNonWorkingDay } from '../lib/storage';
+import { richTextToPlainText } from '../lib/richText';
 
 interface DayScheduleSheetProps {
   dateStr: string; // YYYY-MM-DD
@@ -210,7 +211,7 @@ export default function DayScheduleSheet({
                       </div>
 
                       <p className="text-[10px] text-slate-400 truncate">
-                        <span className="font-medium text-slate-500">Objetivo:</span> {slotRes.objetivo_didactico}
+                        <span className="font-medium text-slate-500">Objetivo:</span> {richTextToPlainText(slotRes.objetivo_didactico, true)}
                       </p>
                     </div>
                   ) : (

@@ -36,6 +36,7 @@ import MyBookingsView from './components/MyBookingsView';
 import NotificationSettingsModal from './components/NotificationSettingsModal';
 import EmailLogsModal from './components/EmailLogsModal';
 import { useDeviceDetection } from './lib/useDeviceDetection';
+import RichTextDisplay from './components/RichTextDisplay';
 
 export default function App() {
   const device = useDeviceDetection();
@@ -290,10 +291,6 @@ export default function App() {
         setLoginStep('otp');
         setCountdownSeconds(res.expiresIn || 300);
         setResendCooldown(30);
-        const targetBuzon = res.deliveryEmail || (emailClean.endsWith('@gobiernodecanarias.org')
-          ? emailClean.replace('@gobiernodecanarias.org', '@canariaseducacion.es')
-          : emailClean);
-
         triggerToast('Código de seguridad (6 dígitos) enviado automáticamente a tu cuenta de correo.');
       } else {
         setLoginError(res.error || 'No se pudo enviar el código de seguridad.');
@@ -838,6 +835,13 @@ export default function App() {
                   booking={selectedBooking}
                   onCancel={() => setCurrentAction('view')}
                   onRefresh={handleUpdate}
+                  onEditValuation={
+                    selectedBooking.email === user.email ||
+                    user.rol === 'ADMIN' ||
+                    user.rol === 'COORDINADOR'
+                      ? () => setCurrentAction('new-valuation')
+                      : undefined
+                  }
                 />
               ) : currentAction === 'view-booking-detail' && selectedBooking ? (
                 /* DETAILED PREVIEW CARD FOR SECTIONS */
@@ -898,9 +902,28 @@ export default function App() {
 
                   {/* Didactic block */}
                   <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl space-y-3 text-xs leading-relaxed">
-                    <p>🎯 <strong>Objetivo didáctico:</strong><br /><span className="text-slate-600 block mt-1">"{selectedBooking.objetivo_didactico}"</span></p>
-                    <p>💡 <strong>Descripción de actividad:</strong><br /><span className="text-slate-600 block mt-1">{selectedBooking.descripcion_actividad}</span></p>
-                    <p>🛠️ <strong>Recursos y material:</strong><br /><span className="text-slate-600 block mt-1">{selectedBooking.recursos_necesarios || "Ninguno especificado"}</span></p>
+                    <div>
+                      <p className="font-bold text-slate-800">🎯 Objetivo didáctico:</p>
+                      <div className="text-slate-600 mt-1">
+                        <RichTextDisplay content={selectedBooking.objetivo_didactico} />
+                      </div>
+                    </div>
+                    <div>
+                      <p className="font-bold text-slate-800">💡 Descripción de actividad:</p>
+                      <div className="text-slate-600 mt-1">
+                        <RichTextDisplay content={selectedBooking.descripcion_actividad} />
+                      </div>
+                    </div>
+                    <div>
+                      <p className="font-bold text-slate-800">🛠️ Recursos y material:</p>
+                      <div className="text-slate-600 mt-1">
+                        <RichTextDisplay
+                          content={selectedBooking.recursos_necesarios}
+                          fallback="Ninguno especificado"
+                          italicFallback
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   {selectedBooking.en_standby_por_no_confirmar && selectedBooking.estado === 'PENDIENTE' && (
@@ -1074,6 +1097,20 @@ export default function App() {
                         <FileText className="w-4 h-4 text-emerald-300 animate-pulse" /> Generar Informe Evidencia
                       </button>
                     )}
+                    {selectedBooking.estado === 'REALIZADA' &&
+                      (selectedBooking.email === user.email ||
+                        user.rol === 'ADMIN' ||
+                        user.rol === 'COORDINADOR') && (
+                        <button
+                          onClick={() => setCurrentAction('new-valuation')}
+                          className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-lg cursor-pointer flex items-center gap-1"
+                        >
+                          <Award className="w-4 h-4 text-amber-400" />{' '}
+                          {valoraciones.some((v) => v.id_reserva === selectedBooking.id_reserva)
+                            ? 'Editar Valoración'
+                            : 'Completar Valoración'}
+                        </button>
+                      )}
                     {selectedBooking.email === user.email && selectedBooking.estado === 'APROBADA' && (
                       <button
                         onClick={() => setCurrentAction('new-valuation')}

@@ -15,6 +15,8 @@ import {
   isNonWorkingDay, checkTimeOverlap, formatDateToYMD, getConfig, isFpBooking, isTeacherAccredited, isTeacherAccreditedInZone 
 } from '../lib/storage';
 import { notifySolicitudRecibida, notifyNuevaSolicitudCoordinacion, notifyReservaAprobada } from '../lib/emailService';
+import { isRichTextEmpty } from '../lib/richText';
+import RichTextEditor from './RichTextEditor';
 
 interface BookingFormProps {
   currentUser: Usuario;
@@ -222,8 +224,8 @@ export default function BookingForm({
     setErrorMsg('');
 
     // Field validation
-    if (!grupo.trim() || !moduloMateria.trim() || !objetivoDidactico.trim() || !descripcionActividad.trim()) {
-      setErrorMsg('Por favor, completa todos los campos del formulario didáctico.');
+    if (!grupo.trim() || !moduloMateria.trim() || isRichTextEmpty(objetivoDidactico) || isRichTextEmpty(descripcionActividad)) {
+      setErrorMsg('Por favor, completa todos los campos obligatorios del formulario didáctico.');
       return;
     }
 
@@ -761,38 +763,32 @@ export default function BookingForm({
             4. Ficha Didáctica Previa
           </h3>
           <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Objetivo Didáctico Principal *</label>
-              <textarea
-                required
-                rows={2}
-                value={objetivoDidactico}
-                onChange={(e) => setObjetivoDidactico(e.target.value)}
-                placeholder="Describe el objetivo de aprendizaje principal que esperas que alcance tu alumnado en el Aula ATECA..."
-                className="w-full p-2.5 bg-white border border-slate-200 focus:border-slate-400 rounded-lg text-xs outline-none resize-none leading-relaxed"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Descripción Breve de la Actividad *</label>
-              <textarea
-                required
-                rows={3}
-                value={descripcionActividad}
-                onChange={(e) => setDescripcionActividad(e.target.value)}
-                placeholder="Breve explicación del desarrollo que los alumnos realizarán (dinámica de grupo, manipulación de dispositivos, edición, etc.)..."
-                className="w-full p-2.5 bg-white border border-slate-200 focus:border-slate-400 rounded-lg text-xs outline-none resize-none leading-relaxed"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Recursos Necesarios (Materiales, software, filamento, gafas) *</label>
-              <textarea
-                rows={2}
-                value={recursosNecesarios}
-                onChange={(e) => setRecursosNecesarios(e.target.value)}
-                placeholder="Especifica si necesitas cámaras, gafas VR específicas, filamento PLA, resina, trípodes, etc..."
-                className="w-full p-2.5 bg-white border border-slate-200 focus:border-slate-400 rounded-lg text-xs outline-none resize-none leading-relaxed"
-              />
-            </div>
+            <RichTextEditor
+              id="booking_objetivo_didactico"
+              label="Objetivo Didáctico Principal"
+              required
+              value={objetivoDidactico}
+              onChange={setObjetivoDidactico}
+              minHeight={88}
+              placeholder="Describe el objetivo de aprendizaje principal que esperas que alcance tu alumnado en el Aula ATECA..."
+            />
+            <RichTextEditor
+              id="booking_descripcion_actividad"
+              label="Descripción Breve de la Actividad"
+              required
+              value={descripcionActividad}
+              onChange={setDescripcionActividad}
+              minHeight={110}
+              placeholder="Breve explicación del desarrollo que los alumnos realizarán (dinámica de grupo, manipulación de dispositivos, edición, enlaces de guion...)..."
+            />
+            <RichTextEditor
+              id="booking_recursos_necesarios"
+              label="Recursos Necesarios (Materiales, software, filamento, gafas)"
+              value={recursosNecesarios}
+              onChange={setRecursosNecesarios}
+              minHeight={88}
+              placeholder="Especifica si necesitas cámaras, gafas VR específicas, filamento PLA, resina, trípodes, enlaces a software o plantillas..."
+            />
 
             <div className="flex items-center space-x-2 pt-1">
               <input
@@ -803,7 +799,7 @@ export default function BookingForm({
                 className="h-4 w-4 rounded-sm text-slate-800 border-slate-300 focus:ring-slate-400 cursor-pointer"
               />
               <label htmlFor="necesitaApoyoInp" className="text-xs font-medium text-slate-700 cursor-pointer select-none">
-                ¿Necesita el soporte presencial de la Coordinadora Aula ATECA durante el transcurso de la sesión?
+                ¿Necesita el soporte presencial de la Coordinación del Aula ATECA durante el transcurso de la sesión?
               </label>
             </div>
           </div>

@@ -3,6 +3,32 @@
 
 Este documento recopila de forma cronológica, concisa y estructurada todos los upgrades, updates y mejoras implementadas en la rama principal (`main`) del proyecto, asociadas a sus respectivas *Releases* en GitHub.
 
+## [v1.5.2] - 2026-11-27
+### ✍️ Editor de Texto Enriquecido con Enlaces Clicables, Periodos Lectivos Libres y Mejoras en PDF y Código
+* **Objetivo**: Dotar a todos los formularios (Reserva y Valoración Posterior) de cajas de edición ampliables con herramientas de formato básico (negrita, cursiva, subrayado, listados ordenados `1.`, `1)`, `1-`, viñetas `•` y guiones `–`) y enlaces clicables que se abren en ventana nueva tanto en edición como en el informe PDF final; flexibilizar el registro del tiempo definitivo realizado en la ficha de valoración; y pulir el diseño y arquitectura técnica del proyecto.
+* **Mejoras clave**:
+  * **Editor Visual WYSIWYG Reutilizable (`RichTextEditor.tsx` y `src/lib/richText.ts`)**:
+    * Integrado en los 5 campos de `ValuationForm.tsx` (*Aspectos positivos*, *Dificultades*, *Evidencias generadas*, *Propuestas de mejora*, *Observaciones finales*) y los 3 campos de `BookingForm.tsx` (*Objetivo didáctico*, *Descripción*, *Recursos necesarios*).
+    * Barra de formato con **Negrita**, **Cursiva**, **Subrayado**, **Listados ordenados** (`1.`, `1)`, `1-`), **Listados no ordenados** (`•` y `–`), **Insertar/Editar enlace**, **Limpiar formato** y botón **Ampliar** (modal de edición en pantalla grande), además de redimensionado vertical libre.
+    * Auto-detección de URLs al pegar o escribir y panel inferior de **Enlaces ordenados detectados** clicables en ventana nueva (`target="_blank" rel="noopener noreferrer"`) durante la propia edición del formulario.
+    * Saneamiento estricto con `DOMParser` (lista blanca de etiquetas y URLs `http:`, `https:`, `mailto:`) y retrocompatibilidad completa con registros de texto plano anteriores.
+  * **Periodos Lectivos Definitivos Libres en Valoración (`ValuationForm.tsx`, `types.ts`, `ReportPDF.tsx`)**:
+    * Accesos rápidos para `1`, `2`, `3`, `4` periodos + selector libre `+/-` y entrada numérica (pasos de `0.5` hasta `12` periodos) junto con campo editable independiente de **minutos reales definitivos**, mostrando la comparativa frente a la reserva inicial si varió.
+  * **Informe PDF Oficial y Vistas de Reserva (`ReportPDF.tsx`, `RichTextDisplay.tsx`, `index.css`)**:
+    * Incorporación de la sección **7.1. Aspectos Positivos Destacados** (antes omitida en el informe impreso) y renumeración coherente (puntos 7 a 11).
+    * Renderizado completo de todo el formato enriquecido y sección condicional **«Índice Ordenado de Enlaces y Evidencias Externas»** con enlaces ordenados y clicables en el PDF.
+    * Corrección de `@media print` para evitar el sangrado de colores del Modo Oscuro al imprimir PDFs y evitar rupturas en bloques de firmas.
+    * Acceso directo para **Editar Valoración** desde `ReportPDF.tsx`, `MyBookingsView.tsx` y la ficha de detalle en `App.tsx`.
+  * **Optimización de Código y Empaquetado (`vite.config.ts`)**:
+    * División de paquetes (`manualChunks`: `vendor-react`, `vendor-icons`, `vendor-motion`) para optimizar la carga inicial y eliminar alertas de tamaño de chunk.
+* **Sincronización en las 3 Capas (v1.5.2)**:
+  * Versión `1.5.2` en `src/types.ts`, `package.json` y pie de página.
+  * Respaldo ZIP local en `Reservas-Aula-ATECA-v.1.5.2.zip`.
+  * Commit, rama `backup/v1.5.2` y tag `v1.5.2` en GitHub.
+  * Compilación y despliegue en Hostinger (`https://ateca.fpapps.es`).
+
+---
+
 ## [v1.5.0] - 2026-09-27
 ### 🏷️ Actualización de Textos de Acceso: Cuenta Institucional y Cartela Informativa
 * **Objetivo**: Ajustar con precisión los textos de la pantalla de bienvenida y acceso:

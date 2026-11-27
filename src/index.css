@@ -25,12 +25,14 @@
 /* Print Overrides for generating High Fidelity PDF Reports using browser window.print() */
 @media print {
   body {
-    background-color: white !important;
-    color: black !important;
-    font-size: 12pt;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11.5pt;
     line-height: 1.5;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
-  
+
   /* Hide UI elements while printing */
   .no-print {
     display: none !important;
@@ -39,32 +41,226 @@
   .print-only {
     display: block !important;
   }
-  
-  .print-area {
+
+  .print-area,
+  [data-theme="dark"] .print-area,
+  [data-theme="intermediate"] .print-area {
     display: block !important;
-    position: absolute;
+    position: relative;
     left: 0;
     top: 0;
     width: 100%;
     margin: 0;
     padding: 0;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
     box-shadow: none !important;
     border: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
-  
+
+  [data-theme="dark"] .print-area .bg-white,
+  [data-theme="dark"] .print-area .bg-slate-50,
+  [data-theme="dark"] .print-area .bg-slate-50\/50 {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+  }
+
+  [data-theme="dark"] .print-area .text-slate-900,
+  [data-theme="dark"] .print-area .text-slate-800 {
+    color: #0f172a !important;
+  }
+
+  [data-theme="dark"] .print-area .text-slate-700,
+  [data-theme="dark"] .print-area .text-slate-600 {
+    color: #334155 !important;
+  }
+
+  [data-theme="dark"] .print-area .text-slate-500,
+  [data-theme="dark"] .print-area .text-slate-400 {
+    color: #64748b !important;
+  }
+
+  [data-theme="dark"] .print-area .border-slate-200,
+  [data-theme="dark"] .print-area .border-slate-100 {
+    border-color: #e2e8f0 !important;
+  }
+
+  [data-theme="dark"] .print-area .border-slate-800,
+  [data-theme="dark"] .print-area .border-slate-900 {
+    border-color: #1e293b !important;
+  }
+
+  .print-area .ateca-richtext a,
+  [data-theme="dark"] .print-area .ateca-richtext a,
+  .print-area a.ateca-pdf-link {
+    color: #1d4ed8 !important;
+    text-decoration: underline !important;
+  }
+
   /* Page break rules */
   .page-break {
     page-break-before: always;
   }
-  
-  /* Avoid orphan headers */
+
+  /* Avoid orphan headers & keep blocks intact */
   h1, h2, h3, h4, th {
     page-break-after: avoid;
   }
-  
-  tr, img {
+
+  tr, img, .pdf-keep-together {
+    break-inside: avoid;
     page-break-inside: avoid;
   }
+}
+
+/* =========================================================
+   RICH TEXT EDITOR & REPORT DISPLAY (WYSIWYG + PDF)
+   ========================================================= */
+.ateca-richtext {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.ateca-richtext p,
+.ateca-richtext div {
+  margin: 0.15rem 0;
+}
+
+.ateca-richtext strong,
+.ateca-richtext b {
+  font-weight: 700;
+}
+
+.ateca-richtext em,
+.ateca-richtext i {
+  font-style: italic;
+}
+
+.ateca-richtext u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ateca-richtext ol {
+  list-style: none;
+  counter-reset: ateca-ol;
+  padding-left: 1.75rem;
+  margin: 0.35rem 0;
+}
+
+.ateca-richtext ol > li {
+  counter-increment: ateca-ol;
+  position: relative;
+  margin: 0.18rem 0;
+}
+
+.ateca-richtext ol:not([data-list-style]) > li::before,
+.ateca-richtext ol[data-list-style="decimal"] > li::before {
+  content: counter(ateca-ol) ". ";
+}
+
+.ateca-richtext ol[data-list-style="paren"] > li::before {
+  content: counter(ateca-ol) ") ";
+}
+
+.ateca-richtext ol[data-list-style="dash"] > li::before {
+  content: counter(ateca-ol) "- ";
+}
+
+.ateca-richtext ol > li::before {
+  position: absolute;
+  left: -1.75rem;
+  width: 1.45rem;
+  text-align: right;
+  font-weight: 700;
+  color: inherit;
+}
+
+.ateca-richtext ul {
+  list-style: none;
+  padding-left: 1.35rem;
+  margin: 0.35rem 0;
+}
+
+.ateca-richtext ul > li {
+  position: relative;
+  margin: 0.18rem 0;
+}
+
+.ateca-richtext ul:not([data-list-style]) > li::before,
+.ateca-richtext ul[data-list-style="disc"] > li::before {
+  content: "•";
+  position: absolute;
+  left: -1.05rem;
+  font-weight: 800;
+  color: inherit;
+}
+
+.ateca-richtext ul[data-list-style="dash"] > li::before {
+  content: "–";
+  position: absolute;
+  left: -1.1rem;
+  font-weight: 700;
+  color: inherit;
+}
+
+.ateca-richtext a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  cursor: pointer;
+}
+
+.ateca-richtext a:hover {
+  color: #1d4ed8;
+}
+
+.ateca-richtext-editor {
+  position: relative;
+}
+
+.ateca-richtext-editor[data-empty="true"]::before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  pointer-events: none;
+  position: absolute;
+  top: 0.625rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  font-style: normal;
+  line-height: 1.5;
+}
+
+[data-theme="dark"] .ateca-editor-shell {
+  background-color: #172033 !important;
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] .ateca-editor-toolbar {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] .ateca-richtext-editor {
+  background-color: #172033 !important;
+  color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .ateca-richtext-editor[data-empty="true"]::before {
+  color: #64748b !important;
+}
+
+[data-theme="dark"] .ateca-richtext a {
+  color: #93c5fd !important;
+}
+
+[data-theme="dark"] .ateca-richtext a:hover {
+  color: #bfdbfe !important;
 }
 
 .print-only {

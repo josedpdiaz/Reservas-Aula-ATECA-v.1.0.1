@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Reserva } from '../types';
 import { getReservas, formatDateToYMD, isNonWorkingDay, isTeacherAccredited } from '../lib/storage';
+import { richTextToPlainText } from '../lib/richText';
 import { useDeviceDetection } from '../lib/useDeviceDetection';
 import DayScheduleSheet from './DayScheduleSheet';
 
@@ -399,7 +400,7 @@ export default function CalendarView({ onSelectBooking, onRequestNewBookingWithD
 
                     <div className="bg-white p-2 rounded-lg text-[11px] border border-slate-150 space-y-1">
                       <p className="font-medium text-slate-700"><span className="text-slate-400 font-normal">Zona:</span> {res.zona_principal}</p>
-                      <p className="text-slate-500 truncate"><span className="text-slate-400 font-normal">Meta:</span> {res.objetivo_didactico}</p>
+                      <p className="text-slate-500 truncate"><span className="text-slate-400 font-normal">Meta:</span> {richTextToPlainText(res.objetivo_didactico, true)}</p>
                     </div>
                   </div>
 

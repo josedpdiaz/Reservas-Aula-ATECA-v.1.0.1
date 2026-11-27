@@ -8,6 +8,7 @@ import { CheckCircle, XCircle, AlertTriangle, FileText, BarChart3, Clock, FileCh
 import { Reserva, Usuario, isFpDepartment, getAllDepartments, ZonaAteca, ZONAS_ATECA_DETALLE } from '../types';
 import { getReservas, getValoraciones, updateReservaEstado, getUsuarios, toggleUserCompetencias, isTeacherAccredited, addUsuario, getUserAccreditedZones, setUserAccreditedZones, isTeacherAccreditedInZone } from '../lib/storage';
 import { notifyReservaAprobada, notifyReservaRechazada } from '../lib/emailService';
+import RichTextDisplay from './RichTextDisplay';
 
 interface CoordinatorPanelProps {
   onSelectBookingForReport: (booking: Reserva) => void;
@@ -405,23 +406,30 @@ export default function CoordinatorPanel({ onSelectBookingForReport, onSelectBoo
                     {/* Didactic data details */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                       <div>
-                        <p className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Eje temático y mÓdulo</p>
+                        <p className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Eje temático y módulo</p>
                         <p className="text-slate-700 font-semibold mt-1">{res.modulo_materia_area}</p>
                         <p className="text-slate-500 mt-1">Zona: <strong>{res.zona_principal}</strong> ({res.numero_alumnos} alumnos máx 12)</p>
                       </div>
                       <div>
-                        <p className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Objetivo pedagÓgico</p>
-                        <p className="text-slate-600 italic mt-1 leading-relaxed">"{res.objetivo_didactico}"</p>
+                        <p className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Objetivo pedagógico</p>
+                        <div className="text-slate-600 mt-1 leading-relaxed">
+                          <RichTextDisplay content={res.objetivo_didactico} />
+                        </div>
                       </div>
                       <div>
                         <p className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Descripción actividad</p>
-                        <p className="text-slate-600 mt-1 leading-relaxed">{res.descripcion_actividad}</p>
+                        <div className="text-slate-600 mt-1 leading-relaxed">
+                          <RichTextDisplay content={res.descripcion_actividad} />
+                        </div>
                       </div>
                     </div>
 
                     {/* Resources & coordinator aid */}
                     <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[11px] text-slate-600 grid grid-cols-1 md:grid-cols-2 gap-2">
-                      <p>🛠️ <strong>Recursos requeridos:</strong> {res.recursos_necesarios || "Ninguno especificado"}</p>
+                      <div>
+                        🛠️ <strong>Recursos requeridos:</strong>{' '}
+                        <RichTextDisplay content={res.recursos_necesarios} fallback="Ninguno especificado" className="mt-0.5" />
+                      </div>
                       <p>👥 <strong>¿Apoyo presencial?</strong> {res.necesita_apoyo ? "🚨 Sí, requiere soporte del coordinador" : "No requiere presencia física"}</p>
                     </div>
 

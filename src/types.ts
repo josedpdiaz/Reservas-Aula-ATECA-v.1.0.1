@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export const APP_VERSION = '1.5.1';
+export const APP_VERSION = '1.5.2';
 
 export interface NotificationPreferences {
   reserva_estado: boolean;          // Avisar si la reserva es aprobada o rechazada
@@ -183,9 +183,7 @@ export const getCoveredInstructionalSlots = (startHour: string, endHour: string)
 export const detectConsecutiveSessionsCount = (startHour?: string, endHour?: string): number => {
   if (!startHour || !endHour) return 1;
   const covered = getCoveredInstructionalSlots(startHour, endHour);
-  if (covered.length >= 3) return 3;
-  if (covered.length === 2) return 2;
-  return 1;
+  return covered.length > 0 ? covered.length : 1;
 };
 
 export const getCustomDepartments = (): OfficialDepartment[] => {
@@ -331,7 +329,8 @@ export interface Valoracion {
   valoracion_general: number; // 1-5 estrellas
   actividad_innovacion: boolean;
   observaciones_finales: string;
-  num_periodos?: number; // 1, 2 o 3 periodos lectivos consecutivos (55m cada uno)
+  num_periodos?: number; // Periodos lectivos definitivos realizados (libre/variable: 0.5, 1, 2, 3, 4, 5...)
+  duracion_minutos_reales?: number; // Duración real definitiva en minutos (por defecto periodos * 55, editable libremente)
   coordinador_firmante_id?: string; // ID del coordinador que firma el informe
   coordinador_firmante_nombre?: string; // Nombre completo del coordinador firmante
   coordinador_firmante_email?: string; // Email del coordinador firmante
