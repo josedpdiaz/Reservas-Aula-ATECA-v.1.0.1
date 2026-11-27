@@ -24,8 +24,14 @@ import {
   getAtecaCoordinators,
   deleteValoracionByReserva,
 } from '../lib/storage';
-import { extractLinksFromRichText, ExtractedLink } from '../lib/richText';
+import {
+  extractLinksFromRichText,
+  ExtractedLink,
+  extractVideosFromRichText,
+  EmbeddedVideo,
+} from '../lib/richText';
 import RichTextDisplay from './RichTextDisplay';
+import VideoEmbedList from './VideoEmbedList';
 
 interface ReportPDFProps {
   booking: Reserva;
@@ -98,6 +104,32 @@ export default function ReportPDF({
       for (const item of extractLinksFromRichText(src)) {
         if (!seen.has(item.url)) {
           seen.add(item.url);
+          list.push(item);
+        }
+      }
+    }
+    return list;
+  }, [booking, valuation]);
+
+  // Ordered, deduplicated YouTube / Google Drive videos across the report
+  const orderedReportVideos = useMemo(() => {
+    const sources = [
+      valuation?.evidencias_generadas,
+      valuation?.mejoras_futuras,
+      valuation?.aspectos_positivos,
+      valuation?.dificultades,
+      valuation?.observaciones_finales,
+      booking.objetivo_didactico,
+      booking.descripcion_actividad,
+      booking.recursos_necesarios,
+    ];
+    const seen = new Set<string>();
+    const list: EmbeddedVideo[] = [];
+    for (const src of sources) {
+      for (const item of extractVideosFromRichText(src)) {
+        const key = `${item.provider}:${item.id}`;
+        if (!seen.has(key)) {
+          seen.add(key);
           list.push(item);
         }
       }
@@ -559,6 +591,17 @@ export default function ReportPDF({
                     correspondiente <strong>Ficha de valoración posterior</strong>.
                   </p>
                 </div>
+              </div>
+            )}
+
+            {/* EMBEDDED YOUTUBE & GOOGLE DRIVE VIDEOS (Interactive on screen, clickable cards in PDF) */}
+            {orderedReportVideos.length > 0 && (
+              <div className="mt-6">
+                <VideoEmbedList
+                  videos={orderedReportVideos}
+                  title={`Vídeos y Material Audiovisual Adjunto (${orderedReportVideos.length})`}
+                  forPdf
+                />
               </div>
             )}
 

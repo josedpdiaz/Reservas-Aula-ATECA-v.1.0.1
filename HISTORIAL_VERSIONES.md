@@ -3,6 +3,26 @@
 
 Este documento recopila de forma cronológica, concisa y estructurada todos los upgrades, updates y mejoras implementadas en la rama principal (`main`) del proyecto, asociadas a sus respectivas *Releases* en GitHub.
 
+## [v1.5.3] - 2026-11-27
+### 🎬 Vídeos Insertados de YouTube y Google Drive en Formularios, Fichas e Informes PDF
+* **Objetivo**: Permitir a docentes y coordinadores insertar, previsualizar y reproducir vídeos de **YouTube** o vídeos alojados/subidos en **Google Drive** directamente dentro de cualquier campo de los formularios (*Reserva* y *Valoración*), en las fichas de detalle y en los informes oficiales.
+* **Mejoras clave**:
+  * **Parser Seguro de Vídeos y Códigos Embed (`src/lib/richText.ts`)**:
+    * `parseVideoUrl()` y `extractVideosFromRichText()` validan enlaces y códigos `<iframe src="...">` oficiales de YouTube (`youtube.com`, `youtu.be`, `shorts`, `live`) y Google Drive (`drive.google.com/file/d/...`, `open?id=...`), generando URLs embebidas seguras (`youtube-nocookie.com/embed/...` y `drive.google.com/file/d/.../preview`) y miniaturas sin permitir `<iframe>` arbitrarios en el HTML almacenado.
+  * **Botón «Vídeo» y Reproductor en Directo (`RichTextEditor.tsx`, `VideoEmbedList.tsx`)**:
+    * Nuevo botón **Vídeo** en la barra de edición que permite pegar una URL o código embed de YouTube o Google Drive (con acceso directo «Subir / abrir Google Drive ↗» para subir un vídeo y copiar su enlace compartido), detección automática en vivo y título opcional.
+    * Reproductores 16:9 interactivos y plegables justo debajo del área de texto tanto para vídeos insertados con el botón como para enlaces o embeds pegados directamente.
+  * **Vistas de Detalle e Informe PDF (`ReportPDF.tsx`, `RichTextDisplay.tsx`, `App.tsx`, `CoordinatorPanel.tsx`)**:
+    * En pantalla: reproducción directa en las fichas de solicitud, panel de coordinación y vista previa del informe.
+    * En PDF impreso (`forPdf`): los reproductores cambian automáticamente a tarjetas limpias con miniatura, distintivo (`VÍDEO YOUTUBE` / `VÍDEO GOOGLE DRIVE`), título y enlace directo clicable en ventana nueva.
+* **Sincronización en las 3 Capas (v1.5.3)**:
+  * Versión `1.5.3` en `src/types.ts`, `package.json` y pie de página.
+  * Respaldo ZIP local en `Reservas-Aula-ATECA-v.1.5.3.zip`.
+  * Commit, rama `backup/v1.5.3` y tag `v1.5.3` en GitHub.
+  * Compilación y despliegue en Hostinger (`https://ateca.fpapps.es`).
+
+---
+
 ## [v1.5.2] - 2026-11-27
 ### ✍️ Editor de Texto Enriquecido con Enlaces Clicables, Periodos Lectivos Libres y Mejoras en PDF y Código
 * **Objetivo**: Dotar a todos los formularios (Reserva y Valoración Posterior) de cajas de edición ampliables con herramientas de formato básico (negrita, cursiva, subrayado, listados ordenados `1.`, `1)`, `1-`, viñetas `•` y guiones `–`) y enlaces clicables que se abren en ventana nueva tanto en edición como en el informe PDF final; flexibilizar el registro del tiempo definitivo realizado en la ficha de valoración; y pulir el diseño y arquitectura técnica del proyecto.

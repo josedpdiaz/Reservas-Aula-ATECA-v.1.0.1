@@ -434,12 +434,12 @@ export default function ValuationForm({
 
           <RichTextEditor
             id="val_evidencias"
-            label="4. Evidencias Generadas (Enlaces a carpetas, producciones, podcast, vídeos...)"
+            label="4. Evidencias Generadas (Enlaces a carpetas, vídeos YouTube/Google Drive, podcast...)"
             required
             value={evidenciasGeneradas}
             onChange={setEvidenciasGeneradas}
             minHeight={110}
-            placeholder="Especifica enlaces de Drive, blogs, podcasts grabados, piezas 3D o productos de innovación (los enlaces aparecerán ordenados y clicables aquí y en el PDF)..."
+            placeholder="Especifica enlaces de Drive, vídeos de YouTube o Google Drive (botón «Vídeo»), blogs, podcasts grabados o piezas 3D..."
           />
 
           <RichTextEditor

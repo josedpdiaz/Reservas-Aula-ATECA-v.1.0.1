@@ -419,7 +419,7 @@ export default function CoordinatorPanel({ onSelectBookingForReport, onSelectBoo
                       <div>
                         <p className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Descripción actividad</p>
                         <div className="text-slate-600 mt-1 leading-relaxed">
-                          <RichTextDisplay content={res.descripcion_actividad} />
+                          <RichTextDisplay content={res.descripcion_actividad} showVideos />
                         </div>
                       </div>
                     </div>
@@ -428,7 +428,7 @@ export default function CoordinatorPanel({ onSelectBookingForReport, onSelectBoo
                     <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[11px] text-slate-600 grid grid-cols-1 md:grid-cols-2 gap-2">
                       <div>
                         🛠️ <strong>Recursos requeridos:</strong>{' '}
-                        <RichTextDisplay content={res.recursos_necesarios} fallback="Ninguno especificado" className="mt-0.5" />
+                        <RichTextDisplay content={res.recursos_necesarios} fallback="Ninguno especificado" className="mt-0.5" showVideos />
                       </div>
                       <p>👥 <strong>¿Apoyo presencial?</strong> {res.necesita_apoyo ? "🚨 Sí, requiere soporte del coordinador" : "No requiere presencia física"}</p>
                     </div>

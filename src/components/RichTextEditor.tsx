@@ -9,6 +9,7 @@ import {
   Italic,
   Underline,
   Link2,
+  Video,
   ExternalLink,
   Unlink,
   RemoveFormatting,
@@ -16,6 +17,8 @@ import {
   Minimize2,
   X,
   Check,
+  CheckCircle2,
+  HardDrive,
 } from 'lucide-react';
 import {
   OrderedListStyle,
@@ -24,9 +27,12 @@ import {
   toEditableHtml,
   linkifyPlainText,
   extractLinksFromRichText,
+  extractVideosFromRichText,
+  parseVideoUrl,
   richTextToPlainText,
   sanitizeUrl,
 } from '../lib/richText';
+import VideoEmbedList from './VideoEmbedList';
 
 interface RichTextEditorProps {
   id?: string;
@@ -86,7 +92,18 @@ function RichTextSurface({
   const [selectedAnchorHref, setSelectedAnchorHref] = useState<string | null>(null);
   const editingAnchorRef = useRef<HTMLAnchorElement | null>(null);
 
+  // Inline video insertion bar (YouTube / Google Drive)
+  const [videoBarOpen, setVideoBarOpen] = useState(false);
+  const [videoUrlInput, setVideoUrlInput] = useState('');
+  const [videoTitleInput, setVideoTitleInput] = useState('');
+  const [videoError, setVideoError] = useState('');
+
   const extractedLinks = useMemo(() => extractLinksFromRichText(value), [value]);
+  const extractedVideos = useMemo(() => extractVideosFromRichText(value), [value]);
+  const detectedVideoPreview = useMemo(
+    () => parseVideoUrl(videoUrlInput, videoTitleInput),
+    [videoUrlInput, videoTitleInput]
+  );
   const plainCharCount = useMemo(() => richTextToPlainText(value, true).length, [value]);
   const isEmpty = plainCharCount === 0;
 
@@ -181,6 +198,56 @@ function RichTextSurface({
     return () => document.removeEventListener('selectionchange', handler);
   }, [refreshActiveFormats]);
 
+  const saveCurrentSelection = () => {
+    const el = editorRef.current;
+    const sel = window.getSelection();
+    if (el && sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
+      savedRangeRef.current = sel.getRangeAt(0).cloneRange();
+    } else {
+      savedRangeRef.current = null;
+    }
+  };
+
+  const insertAnchorAtSavedRange = (href: string, labelText: string) => {
+    const el = editorRef.current;
+    if (!el) return;
+
+    el.focus();
+    const sel = window.getSelection();
+    if (sel) {
+      sel.removeAllRanges();
+      if (savedRangeRef.current) {
+        sel.addRange(savedRangeRef.current);
+      } else {
+        const fallbackRange = document.createRange();
+        fallbackRange.selectNodeContents(el);
+        fallbackRange.collapse(false);
+        sel.addRange(fallbackRange);
+      }
+    }
+
+    const a = document.createElement('a');
+    a.setAttribute('href', href);
+    a.setAttribute('target', '_blank');
+    a.setAttribute('rel', 'noopener noreferrer');
+    a.textContent = labelText;
+
+    const currentSel = window.getSelection();
+    if (currentSel && currentSel.rangeCount > 0) {
+      const range = currentSel.getRangeAt(0);
+      range.deleteContents();
+      range.insertNode(a);
+      const space = document.createTextNode('\u00a0');
+      a.parentNode?.insertBefore(space, a.nextSibling);
+      range.setStartAfter(space);
+      range.collapse(true);
+      currentSel.removeAllRanges();
+      currentSel.addRange(range);
+    } else {
+      el.appendChild(a);
+    }
+  };
+
   const execInlineCommand = (cmd: 'bold' | 'italic' | 'underline') => {
     const el = editorRef.current;
     if (!el) return;
@@ -196,7 +263,8 @@ function RichTextSurface({
     el.focus();
 
     const sel = window.getSelection();
-    const existingList = sel && sel.rangeCount > 0 ? findAncestorElement(sel.anchorNode, ['ol', 'ul']) : null;
+    const existingList =
+      sel && sel.rangeCount > 0 ? findAncestorElement(sel.anchorNode, ['ol', 'ul']) : null;
 
     if (existingList && existingList.tagName.toLowerCase() === listTag) {
       const defaultStyle = listTag === 'ol' ? 'decimal' : 'disc';
@@ -210,8 +278,9 @@ function RichTextSurface({
       document.execCommand(listTag === 'ol' ? 'insertOrderedList' : 'insertUnorderedList', false);
       const afterSel = window.getSelection();
       const targetList =
-        (afterSel && afterSel.rangeCount > 0 ? findAncestorElement(afterSel.anchorNode, [listTag]) : null) ||
-        el.querySelector(`${listTag}:not([data-list-style])`);
+        (afterSel && afterSel.rangeCount > 0
+          ? findAncestorElement(afterSel.anchorNode, [listTag])
+          : null) || el.querySelector(`${listTag}:not([data-list-style])`);
       if (targetList) {
         targetList.setAttribute('data-list-style', style);
       }
@@ -248,10 +317,11 @@ function RichTextSurface({
     const el = editorRef.current;
     if (!el) return;
     setLinkError('');
+    setVideoBarOpen(false);
+    saveCurrentSelection();
 
     const sel = window.getSelection();
     if (sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
-      savedRangeRef.current = sel.getRangeAt(0).cloneRange();
       const existingA = findAncestorElement(sel.anchorNode, ['a']) as HTMLAnchorElement | null;
       if (existingA) {
         editingAnchorRef.current = existingA;
@@ -264,12 +334,32 @@ function RichTextSurface({
         setLinkLabelInput(selectedText);
       }
     } else {
-      savedRangeRef.current = null;
       editingAnchorRef.current = null;
       setLinkUrlInput('');
       setLinkLabelInput('');
     }
     setLinkBarOpen(true);
+  };
+
+  const openVideoEditor = () => {
+    const el = editorRef.current;
+    if (!el) return;
+    setVideoError('');
+    setLinkBarOpen(false);
+    saveCurrentSelection();
+
+    const sel = window.getSelection();
+    const selectedText =
+      sel && sel.rangeCount > 0 && el.contains(sel.anchorNode) ? sel.toString().trim() : '';
+    const parsedFromSel = parseVideoUrl(selectedText);
+    if (parsedFromSel) {
+      setVideoUrlInput(selectedText);
+      setVideoTitleInput('');
+    } else {
+      setVideoUrlInput('');
+      setVideoTitleInput(selectedText);
+    }
+    setVideoBarOpen(true);
   };
 
   const handleApplyLink = () => {
@@ -290,40 +380,7 @@ function RichTextSurface({
       editingAnchorRef.current.setAttribute('rel', 'noopener noreferrer');
       editingAnchorRef.current.textContent = finalLabel;
     } else {
-      el.focus();
-      const sel = window.getSelection();
-      if (sel) {
-        sel.removeAllRanges();
-        if (savedRangeRef.current) {
-          sel.addRange(savedRangeRef.current);
-        } else {
-          const fallbackRange = document.createRange();
-          fallbackRange.selectNodeContents(el);
-          fallbackRange.collapse(false);
-          sel.addRange(fallbackRange);
-        }
-      }
-
-      const a = document.createElement('a');
-      a.setAttribute('href', safeHref);
-      a.setAttribute('target', '_blank');
-      a.setAttribute('rel', 'noopener noreferrer');
-      a.textContent = finalLabel;
-
-      const currentSel = window.getSelection();
-      if (currentSel && currentSel.rangeCount > 0) {
-        const range = currentSel.getRangeAt(0);
-        range.deleteContents();
-        range.insertNode(a);
-        const space = document.createTextNode('\u00a0');
-        a.parentNode?.insertBefore(space, a.nextSibling);
-        range.setStartAfter(space);
-        range.collapse(true);
-        currentSel.removeAllRanges();
-        currentSel.addRange(range);
-      } else {
-        el.appendChild(a);
-      }
+      insertAnchorAtSavedRange(safeHref, finalLabel);
     }
 
     setLinkBarOpen(false);
@@ -331,6 +388,27 @@ function RichTextSurface({
     setLinkLabelInput('');
     setLinkError('');
     editingAnchorRef.current = null;
+    savedRangeRef.current = null;
+    emitChange(true);
+    refreshActiveFormats();
+  };
+
+  const handleInsertVideo = () => {
+    const video = parseVideoUrl(videoUrlInput, videoTitleInput);
+    if (!video) {
+      setVideoError(
+        'Introduce un enlace válido de YouTube (youtube.com / youtu.be) o Google Drive (drive.google.com/file/d/...).'
+      );
+      return;
+    }
+
+    const finalLabel = videoTitleInput.trim() || video.label;
+    insertAnchorAtSavedRange(video.url, finalLabel);
+
+    setVideoBarOpen(false);
+    setVideoUrlInput('');
+    setVideoTitleInput('');
+    setVideoError('');
     savedRangeRef.current = null;
     emitChange(true);
     refreshActiveFormats();
@@ -495,6 +573,18 @@ function RichTextSurface({
             <span className="hidden sm:inline">Enlace</span>
           </button>
 
+          {/* Insertar vídeo YouTube / Google Drive */}
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={openVideoEditor}
+            title="Insertar vídeo embebido de YouTube o Google Drive"
+            className={toolbarBtnClass(videoBarOpen)}
+          >
+            <Video className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Vídeo</span>
+          </button>
+
           {/* Limpiar formato */}
           <button
             type="button"
@@ -529,7 +619,7 @@ function RichTextSurface({
       </div>
 
       {/* Inline contextual pill when cursor is inside an existing link */}
-      {selectedAnchorHref && !linkBarOpen && (
+      {selectedAnchorHref && !linkBarOpen && !videoBarOpen && (
         <div className="px-3 py-1.5 bg-indigo-50/80 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex items-center gap-1.5 min-w-0">
             <Link2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
@@ -636,6 +726,97 @@ function RichTextSurface({
         </div>
       )}
 
+      {/* Inline Video Insert Bar (YouTube / Google Drive) */}
+      {videoBarOpen && (
+        <div className="p-3 bg-emerald-50/60 border-b border-emerald-200/80 space-y-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 font-bold text-slate-800 text-[11px]">
+              <Video className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Insertar vídeo de YouTube o Google Drive</span>
+            </div>
+            <a
+              href="https://drive.google.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[11px] font-bold text-emerald-800 hover:text-emerald-950 bg-white border border-emerald-200 px-2.5 py-1 rounded-lg inline-flex items-center gap-1 shadow-2xs"
+              title="Abre tu Google Drive para subir el vídeo y copiar su enlace compartido"
+            >
+              <HardDrive className="w-3 h-3" /> Subir / abrir Google Drive
+              <ExternalLink className="w-2.5 h-2.5" />
+            </a>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+            <input
+              type="text"
+              value={videoUrlInput}
+              onChange={(e) => {
+                setVideoUrlInput(e.target.value);
+                setVideoError('');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleInsertVideo();
+                } else if (e.key === 'Escape') {
+                  setVideoBarOpen(false);
+                }
+              }}
+              placeholder="Pega enlace o código embed (<iframe>) de YouTube / Google Drive"
+              className="flex-1 px-2.5 py-1.5 bg-white border border-emerald-200 rounded-lg text-xs outline-none focus:border-emerald-500"
+              autoFocus
+            />
+            <input
+              type="text"
+              value={videoTitleInput}
+              onChange={(e) => setVideoTitleInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleInsertVideo();
+                } else if (e.key === 'Escape') {
+                  setVideoBarOpen(false);
+                }
+              }}
+              placeholder="Título descriptivo del vídeo (opcional)"
+              className="sm:w-56 px-2.5 py-1.5 bg-white border border-emerald-200 rounded-lg text-xs outline-none focus:border-emerald-500"
+            />
+            <div className="flex items-center gap-1.5 justify-end">
+              <button
+                type="button"
+                onClick={handleInsertVideo}
+                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-[11px] cursor-pointer flex items-center gap-1"
+              >
+                <Check className="w-3.5 h-3.5" /> Insertar vídeo
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setVideoBarOpen(false);
+                  setVideoError('');
+                }}
+                className="px-2 py-1.5 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-lg font-bold text-[11px] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {detectedVideoPreview && (
+            <p className="text-[11px] text-emerald-800 font-semibold flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>
+                {detectedVideoPreview.provider === 'youtube'
+                  ? '✓ Vídeo de YouTube detectado y listo para reproducirse embebido.'
+                  : '✓ Vídeo de Google Drive detectado (recuerda activar permiso «Cualquier persona con el enlace puede ver»).'}
+              </span>
+            </p>
+          )}
+
+          {videoError && <p className="text-[11px] text-rose-600 font-semibold">{videoError}</p>}
+        </div>
+      )}
+
       {/* Editable WYSIWYG area (vertically resizable) */}
       <div
         ref={editorRef}
@@ -658,12 +839,20 @@ function RichTextSurface({
         className="ateca-richtext ateca-richtext-editor w-full px-3 py-2.5 text-xs leading-relaxed text-slate-800 bg-white outline-none resize-y overflow-y-auto"
       />
 
+      {/* Embedded YouTube / Google Drive Videos live preview inside the form */}
+      {extractedVideos.length > 0 && (
+        <div className="p-2.5 border-t border-slate-200 bg-slate-50/40">
+          <VideoEmbedList videos={extractedVideos} />
+        </div>
+      )}
+
       {/* Ordered Clickable Links Preview Bar while editing */}
       {extractedLinks.length > 0 && (
         <div className="px-3 py-2 bg-indigo-50/50 border-t border-indigo-100 space-y-1.5 text-[11px]">
           <p className="font-bold text-indigo-900 flex items-center gap-1.5 text-[10px] uppercase tracking-wider">
             <Link2 className="w-3 h-3 text-indigo-600" />
-            Enlaces ordenados detectados ({extractedLinks.length}) — clic para abrir en ventana nueva:
+            Enlaces ordenados detectados ({extractedLinks.length}) — clic para abrir en ventana
+            nueva:
           </p>
           <ol className="space-y-1 pl-1">
             {extractedLinks.map((lnk, idx) => (
@@ -691,7 +880,10 @@ function RichTextSurface({
 
       {/* Subtle footer bar */}
       <div className="px-3 py-1 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400 select-none">
-        <span>Arrastra el borde inferior para ampliar • Pega URLs o usa Enlace</span>
+        <span>
+          Arrastra el borde inferior para ampliar • Pega enlaces o inserta vídeos de YouTube /
+          Google Drive
+        </span>
         <span className="font-mono font-semibold">{plainCharCount} caract.</span>
       </div>
     </div>
@@ -700,7 +892,7 @@ function RichTextSurface({
 
 /**
  * Editor de texto enriquecido reutilizable para formularios ATECA con barra de formato,
- * redimensionado vertical, modal ampliado y detección automática de enlaces ordenados clicables.
+ * redimensionado vertical, modal ampliado, reproductor de vídeos y detección automática de enlaces.
  */
 export default function RichTextEditor({
   id,
@@ -746,14 +938,15 @@ export default function RichTextEditor({
 
       {expanded && (
         <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 z-50 no-print animate-fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full p-5 space-y-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-900">
                   {label || 'Edición ampliada'}
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  Modo amplio con formato de texto, listas ordenadas/viñetas y enlaces clicables
+                  Modo amplio con formato de texto, listas ordenadas/viñetas, enlaces y vídeos de
+                  YouTube / Google Drive
                 </p>
               </div>
               <button
@@ -769,7 +962,7 @@ export default function RichTextEditor({
               value={value}
               onChange={onChange}
               placeholder={placeholder}
-              minHeight={340}
+              minHeight={320}
               isModal
               onToggleExpand={() => setExpanded(false)}
             />

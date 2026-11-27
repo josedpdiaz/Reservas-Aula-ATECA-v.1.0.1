@@ -779,7 +779,7 @@ export default function BookingForm({
               value={descripcionActividad}
               onChange={setDescripcionActividad}
               minHeight={110}
-              placeholder="Breve explicación del desarrollo que los alumnos realizarán (dinámica de grupo, manipulación de dispositivos, edición, enlaces de guion...)..."
+              placeholder="Breve explicación del desarrollo que los alumnos realizarán (dinámica de grupo, dispositivos, vídeos de YouTube o Google Drive con el botón «Vídeo»...)..."
             />
             <RichTextEditor
               id="booking_recursos_necesarios"

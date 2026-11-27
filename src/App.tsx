@@ -905,13 +905,13 @@ export default function App() {
                     <div>
                       <p className="font-bold text-slate-800">🎯 Objetivo didáctico:</p>
                       <div className="text-slate-600 mt-1">
-                        <RichTextDisplay content={selectedBooking.objetivo_didactico} />
+                        <RichTextDisplay content={selectedBooking.objetivo_didactico} showVideos />
                       </div>
                     </div>
                     <div>
                       <p className="font-bold text-slate-800">💡 Descripción de actividad:</p>
                       <div className="text-slate-600 mt-1">
-                        <RichTextDisplay content={selectedBooking.descripcion_actividad} />
+                        <RichTextDisplay content={selectedBooking.descripcion_actividad} showVideos />
                       </div>
                     </div>
                     <div>
@@ -921,6 +921,7 @@ export default function App() {
                           content={selectedBooking.recursos_necesarios}
                           fallback="Ninguno especificado"
                           italicFallback
+                          showVideos
                         />
                       </div>
                     </div>

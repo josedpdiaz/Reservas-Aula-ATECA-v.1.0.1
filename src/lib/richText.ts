@@ -215,6 +215,20 @@ export const sanitizeRichHtml = (html: string, autoLinkify = true): string => {
     const el = srcNode as Element;
     let tag = el.tagName.toLowerCase();
 
+    if (tag === 'iframe') {
+      const iframeSrc = el.getAttribute('src') || '';
+      const validVideo = parseVideoUrl(iframeSrc, el.getAttribute('title') || '');
+      if (validVideo) {
+        const a = outDoc.createElement('a');
+        a.setAttribute('href', validVideo.url);
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer');
+        a.textContent = validVideo.label;
+        destParent.appendChild(a);
+      }
+      return;
+    }
+
     if (STRIP_WITH_CONTENT_TAGS.has(tag)) {
       return;
     }
@@ -399,4 +413,129 @@ export const richTextToPlainText = (raw?: string, singleLine = false): string =>
 
 export const isRichTextEmpty = (raw?: string): boolean => {
   return richTextToPlainText(raw, true).length === 0;
+};
+
+
+export type VideoProvider = 'youtube' | 'gdrive';
+
+export interface EmbeddedVideo {
+  provider: VideoProvider;
+  id: string;
+  url: string;
+  embedUrl: string;
+  thumbnailUrl: string;
+  label: string;
+}
+
+const YOUTUBE_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
+const GDRIVE_ID_REGEX = /^[a-zA-Z0-9_-]{15,64}$/;
+
+/**
+ * Detecta si una URL corresponde a un vídeo de YouTube o de Google Drive
+ * y genera de forma segura su enlace canónico, URL embebida (embed/preview) y miniatura.
+ */
+export const parseVideoUrl = (rawUrl: string, label?: string): EmbeddedVideo | null => {
+  let extractedInput = (rawUrl || '').trim();
+  if (/^<iframe\b/i.test(extractedInput) || /<iframe\b[^>]*\bsrc=/i.test(extractedInput)) {
+    const srcMatch = extractedInput.match(/src\s*=\s*["']([^"']+)["']/i);
+    if (!srcMatch) return null;
+    extractedInput = srcMatch[1].trim();
+  }
+
+  const safe = sanitizeUrl(extractedInput);
+  if (!safe) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(safe);
+  } catch {
+    return null;
+  }
+
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+  const cleanLabel = (label || '').trim();
+  const isCustomLabel =
+    cleanLabel && cleanLabel !== rawUrl.trim() && cleanLabel !== extractedInput && cleanLabel !== safe;
+
+  // 1. YouTube (youtube.com, m.youtube.com, youtu.be, youtube-nocookie.com)
+  if (
+    host === 'youtu.be' ||
+    host === 'youtube.com' ||
+    host === 'm.youtube.com' ||
+    host === 'youtube-nocookie.com'
+  ) {
+    let videoId: string | null = null;
+    if (host === 'youtu.be') {
+      const seg = parsed.pathname.split('/').filter(Boolean)[0] || '';
+      if (YOUTUBE_ID_REGEX.test(seg)) videoId = seg;
+    } else {
+      const vParam = parsed.searchParams.get('v') || '';
+      if (YOUTUBE_ID_REGEX.test(vParam)) {
+        videoId = vParam;
+      } else {
+        const parts = parsed.pathname.split('/').filter(Boolean);
+        if (parts.length >= 2 && ['embed', 'shorts', 'live', 'v'].includes(parts[0])) {
+          if (YOUTUBE_ID_REGEX.test(parts[1])) videoId = parts[1];
+        }
+      }
+    }
+
+    if (!videoId) return null;
+    return {
+      provider: 'youtube',
+      id: videoId,
+      url: `https://www.youtube.com/watch?v=${videoId}`,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?rel=0`,
+      thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      label: isCustomLabel ? cleanLabel : 'Vídeo de YouTube',
+    };
+  }
+
+  // 2. Google Drive (drive.google.com, docs.google.com)
+  if (host === 'drive.google.com' || host === 'docs.google.com') {
+    let fileId: string | null = null;
+    const matchPath = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]{15,64})/);
+    if (matchPath) {
+      fileId = matchPath[1];
+    } else {
+      const qId = parsed.searchParams.get('id') || '';
+      if (GDRIVE_ID_REGEX.test(qId)) {
+        fileId = qId;
+      }
+    }
+
+    if (!fileId) return null;
+    return {
+      provider: 'gdrive',
+      id: fileId,
+      url: `https://drive.google.com/file/d/${fileId}/view`,
+      embedUrl: `https://drive.google.com/file/d/${fileId}/preview`,
+      thumbnailUrl: `https://drive.google.com/thumbnail?id=${fileId}&sz=w800`,
+      label: isCustomLabel ? cleanLabel : 'Vídeo en Google Drive',
+    };
+  }
+
+  return null;
+};
+
+/**
+ * Extrae todos los vídeos válidos de YouTube y Google Drive en orden de aparición.
+ */
+export const extractVideosFromRichText = (raw?: string): EmbeddedVideo[] => {
+  const links = extractLinksFromRichText(raw);
+  if (links.length === 0) return [];
+
+  const seen = new Set<string>();
+  const videos: EmbeddedVideo[] = [];
+
+  for (const lnk of links) {
+    const parsed = parseVideoUrl(lnk.url, lnk.label);
+    if (!parsed) continue;
+    const key = `${parsed.provider}:${parsed.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    videos.push(parsed);
+  }
+
+  return videos;
 };
